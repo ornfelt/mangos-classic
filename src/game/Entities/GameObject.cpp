@@ -647,7 +647,7 @@ void GameObject::Update(const uint32 diff)
             {
                 SendObjectDeSpawnAnim(GetObjectGuid());
                 // reset flags
-                if (GetMap()->Instanceable())
+                if (GetMap()->Instanceable() && GetGoType() != GAMEOBJECT_TYPE_CHEST)
                 {
                     // In Instances GO_FLAG_LOCKED, GO_FLAG_INTERACT_COND or GO_FLAG_NO_INTERACT are not changed
                     uint32 currentLockOrInteractFlags = GetUInt32Value(GAMEOBJECT_FLAGS) & (GO_FLAG_LOCKED | GO_FLAG_INTERACT_COND | GO_FLAG_NO_INTERACT);
@@ -854,8 +854,8 @@ void GameObject::SaveToDB(uint32 mapid) const
        << GetFloatValue(GAMEOBJECT_ROTATION + 1) << ", "
        << GetFloatValue(GAMEOBJECT_ROTATION + 2) << ", "
        << GetFloatValue(GAMEOBJECT_ROTATION + 3) << ", "
-       << m_respawnDelay << ", "
-       << m_respawnDelay << ")";
+       << data.spawntimesecsmin << ", "
+       << data.spawntimesecsmax << ")";
 
     WorldDatabase.BeginTransaction();
     WorldDatabase.PExecuteLog("DELETE FROM gameobject WHERE guid = '%u'", GetGUIDLow());
@@ -1273,6 +1273,10 @@ GameObject* GameObject::SummonLinkedTrapIfAny() const
 
     GetMap()->Add(linkedGO);
     linkedGO->AIM_Initialize();
+
+    // the trap is not in the owner's m_gameObj, the owner keeps its guid apart
+    if (Unit* owner = GetOwner())
+        owner->AddLinkedTrap(linkedGO);
 
     return linkedGO;
 }
