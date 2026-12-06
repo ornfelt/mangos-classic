@@ -607,9 +607,6 @@ Player::Player(WorldSession* session): Unit(), m_taxiTracker(*this), m_mover(thi
     m_resetTalentsTime = 0;
     m_itemUpdateQueueBlocked = false;
 
-    for (unsigned char& m_forced_speed_change : m_forced_speed_changes)
-        m_forced_speed_change = 0;
-
     m_stableSlots = 0;
 
     /////////////////// Instance System /////////////////////
@@ -18122,6 +18119,18 @@ void Player::ForgetClientObjects()
     m_pendingOutOfRange.clear();
     m_pendingItemCreations.clear();
     m_clientUpdate.Clear();
+
+    // the speed orders sent so far are never acked: each unit takes the speed of its last order, sent with its creation
+    for (auto& speedChanges : m_forcedSpeedChanges)
+    {
+        for (ForcedSpeedChange const& speedChange : speedChanges)
+        {
+            Unit* unit = speedChange.guid == GetObjectGuid() ? this : GetMap()->GetUnit(speedChange.guid);
+            if (unit)
+                unit->ApplySpeedRate(speedChange.moveType, speedChange.rate);
+        }
+        speedChanges.clear();
+    }
 }
 
 void Player::GetObjectsNotMetByCameraVisit(GuidVector& guids) const
