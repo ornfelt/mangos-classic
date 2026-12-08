@@ -493,16 +493,6 @@ struct GameObjectInfo
         return autoCloseTime / 0x10000;
     }
 
-    bool KeepsLockWhenOpened() const                        // a door or a button that closes by itself stays locked
-    {
-        switch (type)
-        {
-            case GAMEOBJECT_TYPE_DOOR:
-            case GAMEOBJECT_TYPE_BUTTON:      return GetAutoCloseTime() != 0;
-            default: return false;
-        }
-    }
-
     uint32 GetLootId() const
     {
         switch (type)
@@ -905,6 +895,7 @@ class GameObject : public WorldObject
         void UpdateModelPosition();
 
         SpellEntry const* GetSpellForLock(Player const* player) const;
+        bool KeepsLockWhenOpened() const;
 
         float GetStationaryX() const { if (GetGOInfo()->type != GAMEOBJECT_TYPE_MO_TRANSPORT) return m_stationaryPosition.GetPositionX(); return 0.f; }
         float GetStationaryY() const { if (GetGOInfo()->type != GAMEOBJECT_TYPE_MO_TRANSPORT) return m_stationaryPosition.GetPositionY(); return 0.f; }
@@ -944,6 +935,7 @@ class GameObject : public WorldObject
         bool        m_spawnedByDefault;
         time_t      m_cooldownTime;                         // used as internal reaction delay time store (not state change reaction).
         // For traps/goober this: spell casting cooldown, for doors/buttons: reset time.
+        TimePoint   m_inUseEndTime;                         // door a player activated: end of its GO_FLAG_IN_USE (max if no player did)
 
         uint32      m_captureTimer;                         // (msecs) timer used for capture points
         float       m_captureSlider;                        // capture point slider value in range of [0..100]
