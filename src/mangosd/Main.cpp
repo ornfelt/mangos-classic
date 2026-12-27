@@ -164,6 +164,14 @@ int main(int argc, char* argv[])
     bool const isCommand = vm.count("show") || vm.count("settings") || vm.count("set") || vm.count("reset");
     bool const isConfigured = sConfig.SetServerSource(configFile, !vm["config"].defaulted(), otherDatabase, "Mangosd_", ConfigDocumentation, !isCommand);
 
+    // Before the modules: their settings would be made elsewhere, and used from then on
+    if (!isConfigured && !vm.count("reset"))
+    {
+        sLog.outError("%s", sConfig.GetError().c_str());
+        Log::WaitBeforeContinueIfNeed();
+        return 1;
+    }
+
     Config::AddModule(_ANTICHEAT_CONFIG, false, "Anticheat_", AnticheatDocumentation, !isCommand);
 #ifdef BUILD_AHBOT
     Config::AddModule(auctionBotConfig, !vm["ahbot"].defaulted(), "Mangosd_", AhBotDocumentation, !isCommand);
@@ -184,13 +192,6 @@ int main(int argc, char* argv[])
 
     if (vm.count("reset"))                                   // even when the settings cannot be used
         return sConfig.RunReset() ? 0 : 1;
-
-    if (!isConfigured)
-    {
-        sLog.outError("%s", sConfig.GetError().c_str());
-        Log::WaitBeforeContinueIfNeed();
-        return 1;
-    }
 
     if (isCommand)
         return sConfig.RunCommands(newSettings, vm.count("settings") ? &settingsPart : nullptr, vm.count("show")) ? 0 : 1;
