@@ -18,6 +18,7 @@
 
 #include "Common.h"
 #include "Database/DatabaseEnv.h"
+#include "Database/WorldContent.h"
 #include "Server/WorldSession.h"
 #include "World/World.h"
 #include "Globals/ObjectMgr.h"
@@ -308,6 +309,61 @@ bool ChatHandler::HandleReloadAllLocalesCommand(char* /*args*/)
     HandleReloadLocalesPageTextCommand((char*)"a");
     HandleReloadLocalesPointsOfInterestCommand((char*)"a");
     HandleReloadLocalesQuestCommand((char*)"a");
+    return true;
+}
+
+// The commands about the settings are for the console only: they have the passwords of the databases.
+bool ChatHandler::HandleConfigShowCommand(char* /*args*/)
+{
+    SendSysMessage(sConfig.GetSettings().show().c_str());
+    return true;
+}
+
+bool ChatHandler::HandleConfigListCommand(char* args)
+{
+    char const* part = ExtractLiteralArg(&args);
+    SendSysMessage(sConfig.GetSettings().list(part ? part : "").c_str());
+    return true;
+}
+
+bool ChatHandler::HandleConfigSetCommand(char* args)
+{
+    char const* name = ExtractLiteralArg(&args);
+    if (!name)
+    {
+        SendSysMessage("Use config set name value");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    auto const changed = sConfig.GetSettings().change(name, args);
+    SendSysMessage((changed ? *changed : changed.error()).c_str());
+    if (!changed)
+    {
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    SendSysMessage("Used after reload config, or when the server starts again for some of them.");
+    return true;
+}
+
+// The changes of the user in the world: the files of custom/world
+bool ChatHandler::HandleCustomListCommand(char* /*args*/)
+{
+    SendSysMessage(WorldContent::ListChanges().c_str());
+    return true;
+}
+
+bool ChatHandler::HandleCustomOffCommand(char* args)
+{
+    SendSysMessage(WorldContent::SetChangeActive(args, false).c_str());
+    return true;
+}
+
+bool ChatHandler::HandleCustomOnCommand(char* args)
+{
+    SendSysMessage(WorldContent::SetChangeActive(args, true).c_str());
     return true;
 }
 
