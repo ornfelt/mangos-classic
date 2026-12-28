@@ -503,8 +503,6 @@ bool WorldSocket::HandleAuthSession(WorldPacket& recvPacket)
     m_sessionKey = K;             // kept for GetSessionKey()
     m_crypt.Init(&K);
 
-    m_session = sWorld.FindSession(id);
-
     ClientPlatformType clientPlatform;
     if (platform == "x86")
         clientPlatform = CLIENT_PLATFORM_X86;
@@ -516,18 +514,37 @@ bool WorldSocket::HandleAuthSession(WorldPacket& recvPacket)
         return false;
     }
 
+    // the world thread deletes sessions: keep this one until its reconnect message is queued
+    std::unique_lock<std::mutex> sessionsGuard(sWorld.GetSessionsLock());
+    m_session = sWorld.FindSession(id);
+
     if (m_session)
     {
         DEBUG_LOG("WorldSocket::HandleAuthSession reconnecting for account '%s' from %s", account.c_str(), address.c_str());
 
         // defer operation to session thread context to avoid any race conditions
         auto self = shared_from_this();
-        m_session->GetMessager().AddMessage([self, ClientBuild, clientOS, clientPlatform, account, address = address, K, id, recvPacket = recvPacket](WorldSession* session)
+
+        // a socket the session does not take over, because it refuses it or is deleted before the message runs,
+        // is never finalized by the session: end it with the message
+        auto const taken = std::make_shared<bool>(false);
+        std::shared_ptr<void> const endUnlessTaken(nullptr, [self, taken](void*)
+        {
+            if (*taken)
+                return;
+
+            self->Close();
+            self->FinalizeSession();
+        });
+
+        m_session->GetMessager().AddMessage([self, taken, endUnlessTaken, ClientBuild, clientOS, clientPlatform, account, address = address, K, id, recvPacket = recvPacket](WorldSession* session)
         {
             // Session exist so player is reconnecting
             // check if we can request a new socket
             if (!session->RequestNewSocket(self.get()))
                 return;
+
+            *taken = true;
 
             DEBUG_LOG("WorldSocket::HandleAuthSession reconnect loading data for account '%s' from %s", account.c_str(), address.c_str());
             session->SetGameBuild(ClientBuild);
@@ -553,9 +570,11 @@ bool WorldSocket::HandleAuthSession(WorldPacket& recvPacket)
     }
     else
     {
-        // new session
-        if (!(m_session = new WorldSession(id, this, AccountTypes(security), mutetime, locale, account, accountFlags)))
-            return false;
+        sessionsGuard.unlock();
+
+        // new session, deleted here unless the world takes it
+        std::unique_ptr<WorldSession> session = std::make_unique<WorldSession>(id, this, AccountTypes(security), mutetime, locale, account, accountFlags);
+        m_session = session.get();
 
         m_session->LoadGlobalAccountData();
         m_session->LoadTutorialsData();
@@ -575,7 +594,7 @@ bool WorldSocket::HandleAuthSession(WorldPacket& recvPacket)
         else
             SendPacket(addonPacket);
 
-        sWorld.AddSession(m_session);
+        sWorld.AddSession(session.release());
     }
 
     return true;
@@ -606,6 +625,7 @@ bool WorldSocket::HandlePing(WorldPacket& recvPacket)
 
             if (max_count && m_overSpeedPings > max_count)
             {
+                std::lock_guard<std::mutex> guard(m_sessionMutex);
                 if (m_session && m_session->GetSecurity() == SEC_PLAYER)
                 {
                     sLog.outError("WorldSocket::HandlePing: Player kicked for "

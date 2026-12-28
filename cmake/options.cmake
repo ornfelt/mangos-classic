@@ -17,7 +17,7 @@ option(BUILD_RECASTDEMOMOD                  "Build map/vmap/mmap viewer"        
 option(BUILD_GIT_ID                         "Build git_id"                              OFF)
 option(BUILD_DOCS                           "Build documentation with doxygen"          OFF)
 option(CMAKE_INTERPROCEDURAL_OPTIMIZATION   "Enable link-time optimizations"            OFF)
-option(Boost_USE_STATIC_LIBS                "Link Boost statically"                     ON)
+option(Boost_USE_STATIC_LIBS                "Link your own Boost statically"            ON)
 option(USE_CUSTOM_CHANGES                   "Enable custom changes (USE_CUSTOM_CHANGES)" ON)
 option(SYSTEM_BOOST                         "Use the Boost installed on the system"     OFF)
 option(SYSTEM_ZLIB                          "Use the zlib installed on the system"      OFF)
@@ -50,8 +50,9 @@ message(STATUS
     BUILD_GIT_ID            Build git_id
     BUILD_DOCS              Build documentation with doxygen
     CMAKE_INTERPROCEDURAL_OPTIMIZATION Enable link-time optimizations
-    Boost_USE_STATIC_LIBS   Link Boost statically (set it to OFF on systems
-                                that provide only shared Boost libraries)
+    Boost_USE_STATIC_LIBS   Link your own Boost statically (set it to OFF on systems
+                                that provide only shared Boost libraries). The
+                                downloaded Boost is always static
     USE_CUSTOM_CHANGES      Enable custom changes (e.g. playerbots fill BG queues)
     BOOST_ROOT              Folder of the Boost to use. Boost is downloaded when neither
                                 BOOST_ROOT nor SYSTEM_BOOST is set
