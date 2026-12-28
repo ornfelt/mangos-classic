@@ -117,6 +117,12 @@ int main(int argc, char* argv[])
             std::cout << desc << std::endl;
             return 0;
         }
+
+        if (vm.count("version"))
+        {
+            std::cout << _FULLVERSION(REVISION_DATE, REVISION_ID) << std::endl;
+            return 0;
+        }
     }
     catch (boost::program_options::error const& e)
     {
