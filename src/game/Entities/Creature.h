@@ -93,6 +93,7 @@ struct CreatureInfo
     uint32  MinLevel;
     uint32  MaxLevel;
     uint32  DisplayId[MAX_CREATURE_MODEL];
+    float   DisplayIdScale[MAX_CREATURE_MODEL];             // extra factor on top of the DBC size, normally 1
     uint32  DisplayIdProbability[MAX_CREATURE_MODEL];
     uint32  Faction;
     uint32  Family;                                         // enum CreatureFamily values (optional)
@@ -200,6 +201,8 @@ struct CreatureInfo
 
         return SKILL_SKINNING;                          // normal case
     }
+
+    float GetDisplayIdScale(uint32 displayId) const;
 
     bool isTameable() const
     {
@@ -357,13 +360,18 @@ struct CreatureClassLvlStats
 struct CreatureModelInfo
 {
     uint32 modelid;
-    float bounding_radius;
-    float combat_reach;
-    float SpeedWalk;
-    float SpeedRun;
     uint8 gender;
-    uint32 modelid_other_gender;                            // The oposite gender for this modelid (male/female)
     uint32 modelid_alternative;                              // The oposite team. Generally for alliance totem
+};
+
+// Values of a model from CreatureModelData.dbc, shared by all model ids that use it
+struct CreatureModelData
+{
+    uint32 ModelDataId;
+    float BoundingRadius;                                   // at size 1
+    float CombatReach;                                      // at size 1
+    float SpeedWalk;                                        // rate of the base speed, yards per second in the table
+    float SpeedRun;                                         // rate of the base speed, yards per second in the table
 };
 
 struct CreatureConditionalSpawn

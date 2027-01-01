@@ -507,7 +507,6 @@ class ObjectMgr
         GroupMap::iterator GetGroupMapBegin() { return mGroupMap.begin(); }
         GroupMap::iterator GetGroupMapEnd() { return mGroupMap.end(); }
 
-        CreatureModelInfo const* GetCreatureModelRandomGender(uint32 display_id) const;
         uint32 GetCreatureModelOtherTeamModel(uint32 modelId) const;
 
         PetLevelInfo const* GetPetLevelInfo(uint32 creature_id, uint32 level) const;
@@ -664,6 +663,7 @@ class ObjectMgr
         static Player* GetPlayer(ObjectGuid guid, bool inWorld = true);             ///< Wrapper for ObjectAccessor::FindPlayer
         static CreatureInfo const* GetCreatureTemplate(uint32 id);                  ///< Wrapper for sCreatureStorage.LookupEntry
         static CreatureModelInfo const* GetCreatureModelInfo(uint32 modelid);       ///< Wrapper for sCreatureModelStorage.LookupEntry
+        static CreatureModelData const* GetCreatureModelData(uint32 modelid);       ///< Values of the model that the model id uses
         static EquipmentInfo const* GetEquipmentInfo(uint32 entry);                 ///< Wrapper for sEquipmentStorage.LookupEntry
         static CreatureDataAddon const* GetCreatureAddon(uint32 lowguid);           ///< Wrapper for sCreatureDataAddonStorage.LookupEntry
         static CreatureDataAddon const* GetCreatureTemplateAddon(uint32 entry);     ///< Wrapper for sCreatureInfoAddonStorage.LookupEntry
@@ -697,6 +697,7 @@ class ObjectMgr
         void LoadCreatureConditionalSpawn();
         void LoadCreatureSpawnDataTemplates();
         void LoadCreatureSpawnEntry();
+        void LoadCreatureModelData();
         void LoadCreatureModelInfo();
         void LoadEquipmentTemplates();
         void LoadGameObjectLocales();
